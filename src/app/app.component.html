@@ -1,0 +1,228 @@
+<div class="min-h-screen bg-slate-50 p-4 md:p-8 font-sans text-slate-900">
+  <!-- Header -->
+  <header class="mb-8 border-b border-slate-200 pb-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-3xl font-bold text-indigo-700">Mini-APS 微型進階規劃與排程系統</h1>
+      <p class="text-slate-500 mt-1 font-medium">✨ 負載平衡優化版：支援跨產品自動補位與異常檢查</p>
+    </div>
+    <div class="flex gap-3">
+      <button 
+        (click)="calculateSchedule()"
+        class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg transition duration-200 shadow-md flex items-center gap-2"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        <span>重新計算排程</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-8">
+    
+    <!-- Left: Input Controls -->
+    <div class="xl:col-span-5 space-y-8">
+      
+      <!-- Machine Management -->
+      <section class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-lg font-semibold flex items-center">
+            <span class="w-2 h-6 bg-indigo-500 rounded mr-2"></span>
+            機台資源管理
+          </h2>
+          <button (click)="addMachine()" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            新增機台
+          </button>
+        </div>
+        
+        <div class="space-y-6">
+          <div *ngFor="let machine of machines; let mIdx = index" class="p-4 rounded-lg bg-slate-50 border border-slate-200 relative group shadow-sm">
+            <button (click)="removeMachine(mIdx)" class="absolute top-4 right-4 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+            
+            <div class="grid grid-cols-2 gap-4 mb-4">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">機台 ID</label>
+                <input [value]="machine.machineId" (input)="updateMachineField(mIdx, 'machineId', $any($event.target).value)" class="w-full bg-white border border-slate-200 rounded px-3 py-1.5 text-sm focus:ring-1 focus:ring-indigo-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">機台名稱</label>
+                <input [value]="machine.name" (input)="updateMachineField(mIdx, 'name', $any($event.target).value)" class="w-full bg-white border border-slate-200 rounded px-3 py-1.5 text-sm focus:ring-1 focus:ring-indigo-500 outline-none">
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest">生產效能 (UPH)</label>
+              <div *ngFor="let cap of machine.capabilities; let cIdx = index" class="flex gap-2 items-center">
+                <input [value]="cap.productId" (input)="updateCapField(mIdx, cIdx, 'productId', $any($event.target).value)" placeholder="產品 ID" class="flex-grow bg-white border border-slate-200 rounded px-3 py-1 text-xs outline-none">
+                <input type="number" [value]="cap.uph" (input)="updateCapField(mIdx, cIdx, 'uph', $any($event.target).value)" placeholder="UPH" class="w-20 bg-white border border-slate-200 rounded px-3 py-1 text-xs outline-none text-right text-indigo-600 font-bold">
+                <button (click)="removeCap(mIdx, cIdx)" class="text-slate-300 hover:text-red-400 p-1">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+              <button (click)="addCap(mIdx)" class="text-[10px] text-indigo-500 font-bold hover:underline">+ 新增能力</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Order Management -->
+      <section class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-lg font-semibold flex items-center">
+            <span class="w-2 h-6 bg-amber-500 rounded mr-2"></span>
+            生產訂單需求
+          </h2>
+          <button (click)="addOrder()" class="text-xs font-bold text-amber-600 hover:text-amber-800 flex items-center gap-1">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            新增訂單
+          </button>
+        </div>
+
+        <div class="space-y-3">
+          <div *ngFor="let order of orders; let oIdx = index" class="flex gap-3 items-center p-3 bg-slate-50 rounded-lg border border-slate-200 group">
+            <div class="flex-grow">
+              <input [value]="order.productId" (input)="updateOrderField(oIdx, 'productId', $any($event.target).value)" placeholder="產品 ID" class="w-full bg-transparent font-bold text-sm outline-none uppercase">
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-slate-400 font-bold">需求:</span>
+              <input type="number" [value]="order.targetQty" (input)="updateOrderField(oIdx, 'targetQty', $any($event.target).value)" class="w-24 bg-white border border-slate-200 rounded px-2 py-1 text-sm text-right outline-none text-amber-600 font-bold">
+            </div>
+            <button (click)="removeOrder(oIdx)" class="text-slate-300 hover:text-red-500 transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Right: Visualization -->
+    <div class="xl:col-span-7 space-y-6">
+      
+      <!-- KPI Cards -->
+      <section class="grid grid-cols-2 gap-4">
+        <div class="bg-indigo-600 p-6 rounded-2xl shadow-lg shadow-indigo-200 text-white">
+          <p class="text-[10px] font-bold uppercase tracking-widest opacity-80 mb-2">預計總完工時間 (Makespan)</p>
+          <p class="text-4xl font-black">{{ (makespan | number:'1.2-2') || '0.00' }} <span class="text-lg font-normal">小時</span></p>
+        </div>
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+          <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-2">平均稼動率 (Utilization)</p>
+          <div class="flex items-end gap-2">
+            <p class="text-4xl font-black text-slate-800">{{ (avgUtilization | number:'1.1-1') || '0.0' }}%</p>
+            <div class="h-8 w-16 bg-emerald-100 rounded flex items-center justify-center mb-1">
+              <span class="text-[10px] font-bold text-emerald-600">高效能</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Warning Message (訂單異常檢查) -->
+      <section *ngIf="unproducibleOrders.length > 0" class="bg-red-50 border-l-4 border-red-500 p-6 rounded-xl shadow-sm animate-pulse">
+        <div class="flex items-start gap-4">
+          <div class="bg-red-500 text-white p-2 rounded-full">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-red-800 font-black text-lg">⚠️ 發現不可生產的訂單項目！</h3>
+            <p class="text-red-600 text-sm mt-1 font-medium">以下產品在目前機台配置中找不到對應的生產能力，請檢查機台效能設定：</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <span *ngFor="let prodId of unproducibleOrders" class="bg-red-100 text-red-700 px-3 py-1 rounded-full text-xs font-black border border-red-200">
+                {{ prodId }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Gantt Chart -->
+      <section class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <h2 class="text-lg font-semibold mb-6 flex items-center justify-between">
+          <div class="flex items-center">
+            <span class="w-2 h-6 bg-emerald-500 rounded mr-2"></span>
+            生產排程甘特圖
+          </div>
+        </h2>
+        
+        <div class="relative overflow-x-auto pb-6">
+          <!-- Time Axis -->
+          <div class="flex mb-4 ml-32 border-b border-slate-100 relative">
+            <div *ngFor="let hour of timeScale" class="flex-none text-[10px] text-slate-400 text-center py-2 border-l border-slate-50" [style.width.px]="60">
+              {{ hour }}h
+            </div>
+          </div>
+
+          <!-- Machine Rows -->
+          <div *ngFor="let m of schedules" class="flex items-center mb-4 last:mb-0">
+            <div class="flex-none w-32 pr-6 text-xs font-black text-slate-500 truncate text-right">
+              {{ m.machineName }}
+            </div>
+            <div class="relative flex-grow bg-slate-50 h-12 rounded-lg border border-slate-100 overflow-hidden">
+              <div *ngFor="let task of m.tasks"
+                class="absolute top-1 bottom-1 rounded-md shadow-sm border border-white/30 flex flex-col items-center justify-center text-[10px] font-bold text-white transition-all hover:brightness-110 z-10"
+                [style.left.px]="task.startTime * 60"
+                [style.width.px]="task.duration * 60"
+                [style.backgroundColor]="getProductColor(task.productId)"
+              >
+                <span class="truncate px-1 leading-none mb-0.5">{{ task.productId }}</span>
+                <span class="text-[8px] opacity-90 scale-90">{{ task.quantity }} pcs</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Detail Table -->
+      <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
+          <h3 class="font-bold text-slate-700 text-xs uppercase tracking-widest">排程分配細節</h3>
+          <span class="text-[10px] text-indigo-500 font-bold">演算法：逐單位負載平衡</span>
+        </div>
+        <table class="w-full text-left text-xs">
+          <thead>
+            <tr class="text-slate-400 border-b border-slate-100">
+              <th class="px-6 py-4 font-bold uppercase tracking-tighter">生產單位</th>
+              <th class="px-6 py-4 font-bold uppercase tracking-tighter">產品項目</th>
+              <th class="px-6 py-4 font-bold text-right">分配產量</th>
+              <th class="px-6 py-4 font-bold text-right">執行時間 (h)</th>
+              <th class="px-6 py-4 font-bold text-center">排程時段</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-50">
+            <ng-container *ngFor="let m of schedules">
+              <tr *ngFor="let task of m.tasks" class="hover:bg-slate-50/80 transition-colors">
+                <td class="px-6 py-4 font-bold text-slate-700">{{ m.machineName }}</td>
+                <td class="px-6 py-4">
+                  <span class="px-2 py-1 rounded text-[10px] font-black text-white shadow-sm" [style.backgroundColor]="getProductColor(task.productId)">
+                    {{ task.productId }}
+                  </span>
+                </td>
+                <td class="px-6 py-4 text-right font-mono font-bold">{{ task.quantity }}</td>
+                <td class="px-6 py-4 text-right font-mono text-slate-500">{{ (task.duration | number:'1.2-2') || '0.00' }}</td>
+                <td class="px-6 py-4 text-center">
+                  <span class="bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full text-[9px] font-bold">
+                    {{ (task.startTime | number:'1.1-1') || '0.0' }}h → {{ (task.endTime | number:'1.1-1') || '0.0' }}h
+                  </span>
+                </td>
+              </tr>
+            </ng-container>
+          </tbody>
+        </table>
+      </section>
+
+    </div>
+  </div>
+</div>
